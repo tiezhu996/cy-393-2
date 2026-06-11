@@ -1,4 +1,5 @@
 import type { Edge, Node } from "reactflow";
+import type { MindNodeData } from "../types/mindmap";
 
 export function subtreeIds(rootId: string, edges: Edge[]): string[] {
   const ids = new Set([rootId]);
@@ -10,6 +11,27 @@ export function subtreeIds(rootId: string, edges: Edge[]): string[] {
     });
   }
   return Array.from(ids);
+}
+
+export function directChildrenIds(nodeId: string, edges: Edge[]): string[] {
+  return edges.filter((e) => e.source === nodeId).map((e) => e.target);
+}
+
+export function hasChildren(nodeId: string, edges: Edge[]): boolean {
+  return edges.some((e) => e.source === nodeId);
+}
+
+export function getCollapsedHiddenIds(nodes: Node<MindNodeData>[], edges: Edge[]): Set<string> {
+  const hidden = new Set<string>();
+  nodes.forEach((node) => {
+    if (node.data.collapsed) {
+      const children = directChildrenIds(node.id, edges);
+      children.forEach((cid) => {
+        subtreeIds(cid, edges).forEach((id) => hidden.add(id));
+      });
+    }
+  });
+  return hidden;
 }
 
 export function toMarkdown(nodes: Node[], edges: Edge[]) {

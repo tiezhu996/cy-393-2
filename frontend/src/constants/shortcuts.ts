@@ -4,5 +4,8 @@ export const SHORTCUTS = {
   DELETE: "Delete",
   EDIT: "F2",
   UNDO: "z",
-  REDO: "y"
+  REDO: "y",
+  TOGGLE_COLLAPSE: " ",
+  COLLAPSE: "ArrowLeft",
+  EXPAND: "ArrowRight"
 };

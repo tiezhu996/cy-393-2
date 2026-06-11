@@ -12,6 +12,9 @@ export function useKeyboard() {
       if (e.key === SHORTCUTS.DELETE) store.removeSelected();
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === SHORTCUTS.UNDO) store.undo();
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === SHORTCUTS.REDO) store.redo();
+      if (e.key === SHORTCUTS.TOGGLE_COLLAPSE) { e.preventDefault(); store.toggleCollapse(); }
+      if (e.key === SHORTCUTS.COLLAPSE) { e.preventDefault(); store.collapseNode(); }
+      if (e.key === SHORTCUTS.EXPAND) { e.preventDefault(); store.expandNode(); }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

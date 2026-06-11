@@ -2,9 +2,9 @@ import { produce } from "immer";
 import { create } from "zustand";
 import type { Edge, Node } from "reactflow";
 import { deleteFile, loadFiles, saveFile } from "../storage/indexedDb";
-import type { MindMapFile } from "../types/mindmap";
+import type { MindMapFile, MindNodeData } from "../types/mindmap";
 import { createNode, defaultFile } from "../utils/factory";
-import { subtreeIds } from "../utils/tree";
+import { hasChildren, subtreeIds } from "../utils/tree";
 
 interface MindMapState {
   files: MindMapFile[];
@@ -18,10 +18,13 @@ interface MindMapState {
   createFile: () => void;
   renameFile: (id: string, name: string) => void;
   removeFile: (id: string) => void;
-  setNodesEdges: (nodes: Node[], edges: Edge[]) => void;
+  setNodesEdges: (nodes: Node<MindNodeData>[], edges: Edge[]) => void;
   addChild: () => void;
   addSibling: () => void;
   removeSelected: () => void;
+  toggleCollapse: (nodeId?: string) => void;
+  collapseNode: (nodeId?: string) => void;
+  expandNode: (nodeId?: string) => void;
   setTheme: (theme: string) => void;
   selectNode: (id?: string) => void;
   undo: () => void;
@@ -64,6 +67,46 @@ export const useMindMapStore = create<MindMapState>((set, get) => ({
     const id = get().selectedId; if (!id) return;
     const ids = subtreeIds(id, get().active().edges);
     mutateActive(set, get, (file) => { file.nodes = file.nodes.filter((n) => !ids.includes(n.id)); file.edges = file.edges.filter((e) => !ids.includes(e.source) && !ids.includes(e.target)); });
+  },
+  toggleCollapse: (nodeId) => {
+    const targetId = nodeId ?? get().selectedId;
+    if (!targetId) return;
+    const active = get().active();
+    if (!hasChildren(targetId, active.edges)) return;
+    mutateActive(set, get, (file) => {
+      const node = file.nodes.find((n) => n.id === targetId);
+      if (node) {
+        node.data = { ...node.data, collapsed: !node.data.collapsed };
+      }
+    });
+  },
+  collapseNode: (nodeId) => {
+    const targetId = nodeId ?? get().selectedId;
+    if (!targetId) return;
+    const active = get().active();
+    if (!hasChildren(targetId, active.edges)) return;
+    const current = active.nodes.find((n) => n.id === targetId);
+    if (current?.data.collapsed) return;
+    mutateActive(set, get, (file) => {
+      const node = file.nodes.find((n) => n.id === targetId);
+      if (node) {
+        node.data = { ...node.data, collapsed: true };
+      }
+    });
+  },
+  expandNode: (nodeId) => {
+    const targetId = nodeId ?? get().selectedId;
+    if (!targetId) return;
+    const active = get().active();
+    if (!hasChildren(targetId, active.edges)) return;
+    const current = active.nodes.find((n) => n.id === targetId);
+    if (!current?.data.collapsed) return;
+    mutateActive(set, get, (file) => {
+      const node = file.nodes.find((n) => n.id === targetId);
+      if (node) {
+        node.data = { ...node.data, collapsed: false };
+      }
+    });
   },
   setTheme: (theme) => mutateActive(set, get, (file) => { file.theme = theme; }),
   selectNode: (id) => set({ selectedId: id }),
